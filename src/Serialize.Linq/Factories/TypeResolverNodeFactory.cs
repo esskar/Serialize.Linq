@@ -115,6 +115,19 @@ namespace Serialize.Linq.Factories
                                         constantValueType = memberField.FieldType;
                                         constantValue = memberField.GetValue(constantValue);
                                         match = true;
+
+                                        // Issue 190: stop traverse on first type and name match, to not mistakenly select fields within parameter object
+                                        var expectedValueType = parentField?.FieldType ?? memberExpression.Type;
+                                        if (constantValueType == expectedValueType)
+                                        {
+                                            // "top level" capture class
+                                            if (parentField is null)
+                                                break;
+
+                                            // nested capture class - do not return implicit capture class
+                                            if (parentField.Name == memberField.Name)
+                                                break;
+                                        }
                                     }
                                     while (constantValue != null && !KnownTypes.Match(constantValueType));
 
